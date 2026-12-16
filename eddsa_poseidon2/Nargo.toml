@@ -5,4 +5,4 @@ authors = ["TACEO"]
 
 [dependencies]
 poseidon2 = { path = "../poseidon2" }
-babyjubjub = { tag = "v2.0.0", git = "https://github.com/TaceoLabs/oprf-nr", directory = "babyjubjub" }
+babyjubjub = { tag = "v3.0.0", git = "https://github.com/TaceoLabs/oprf-nr", directory = "babyjubjub" }

@@ -28,15 +28,6 @@ pub fn verify_eddsa_poseidon2(
     message: Field,
 ) -> bool {
 
-    // Step 0 - We cast the signature point to a BabyJubJubPointInSubgroup to make the
-    // type system happy. This is safe without an actual subgroup check: R only needs to be
-    // on the curve. Any curve point decomposes uniquely as R = R' + T, where R' is in the
-    // prime-order subgroup and T is torsion (order dividing the cofactor 8). Step 5
-    // multiplies the final result by 8, so 8*T = Identity and the torsion component of R
-    // cancels out. The verification outcome is therefore identical whether or not R was in
-    // the subgroup, making an explicit subgroup check on R redundant.
-    let signature_r = BabyJubJubPointInSubgroup::new_unchecked(signature_r.x(), signature_r.y());
-
     // Step 1 - Check that pub_key is not the identity element
     assert(pub_key.is_not_identity(), "Public key cannot be identity");
 
@@ -54,19 +45,15 @@ pub fn verify_eddsa_poseidon2(
 
     let hash = hash_state[1];
 
-    // Step 3 - Compute right side: R + h*A
-    // Calculate h*A (h is in base field Fq, so use scalar_mul_base_field)
-    let right2 = pub_key.scalar_mul_base_field(hash);
+    // Step 3 - Compute S*G - h*A (h is in base field Fq, so use scalar_mul_base_field)
+    let h_a = pub_key.scalar_mul_base_field(hash);
+    let s_g = BabyJubJubPointInSubgroup::generator_scalar_mul(signature_s);
+    let v = s_g.subtract(h_a);
 
-    // Calculate R + h*A
-    let right = signature_r.add(right2);
-
-    // Step 4 - Compute left side: S*G
-    let left = BabyJubJubPointInSubgroup::generator_scalar_mul(signature_s);
-
-    // Step 5 - Compute v = S*G - R - h*A = S*G - (R + h*A)
-    let v = left.subtract(right);
-
-    // Step 6 - Check if v is the identity
-    v.double().double().double().is_identity()
+    // Step 4 - Check 8*(S*G - h*A) == 8*R, which is the cofactored equation
+    // 8*(S*G - R - h*A) == Identity. R only needs to be on the curve, which its type
+    // guarantees. Any curve point decomposes uniquely as R = R' + T, where R' is in the
+    // prime-order subgroup and T is torsion (order dividing the cofactor 8). Multiplying by 8
+    // removes T, so the outcome is the same whether or not R is in the subgroup.
+    v.double().double().double().equals(signature_r.multiply_by_cofactor())
 }
