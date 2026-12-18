@@ -1,6 +1,6 @@
 # EdDSA over Poseidon2 for Noir
 
-This folder contains a Noir crate implementing EdDSA signature verification over the [BabyJubJub](https://github.com/TaceoLabs/oprf-nr/tree/main/babyjubjub) twisted Edwards curve, using the [Poseidon2](../poseidon2) permutation as the signature hash. This mirrors the widely used Circom/EIP-2494 EdDSA-Poseidon construction, but with Poseidon2 instead of the original Poseidon hash. The library re-exports [the BabyJubJub library](https://github.com/TaceoLabs/oprf-nr/blob/6c74828b32d2cdb8a557acb29c2509ecb73a2330/babyjubjub/Nargo.toml) for point construction and validation.
+This folder contains a Noir crate implementing EdDSA signature verification over the [BabyJubJub](https://github.com/TaceoLabs/oprf-nr/tree/main/babyjubjub) twisted Edwards curve, using the [Poseidon2](../poseidon2) permutation as the signature hash. This mirrors the widely used Circom/EIP-2494 EdDSA-Poseidon construction, but with Poseidon2 instead of the original Poseidon hash. The library re-exports the point and scalar types of [the BabyJubJub library](https://github.com/TaceoLabs/oprf-nr/tree/v3.0.0/babyjubjub) for point construction and validation.
 
 The crate exposes a single verification function that checks the **cofactored** EdDSA verification equation:
 
@@ -16,11 +16,21 @@ $$
 
 with $DS$ a fixed domain separator for EdDSA signatures and $M$ the signed message.
 
-Before computing the equation, the function validates that:
+The function requires that:
 
 - $S$ is a valid element of the BabyJubJub scalar field
 - $A$ lies on the curve, is in the prime-order subgroup, and is not the identity
 - $R$ lies on the curve
+
+Only the identity check on $A$ happens inside the function. The other properties are
+guaranteed by the input types, **but only if the values were built with their `new`
+constructors** (`BabyJubJubScalarFieldElement::new`, `BabyJubJubPointInSubgroup::new`,
+`BabyJubJubPoint::new`) or checked otherwise. Do not take these structs as inputs to `main`
+or from an unconstrained function: no constructor runs there, and verification is then
+unsound. Take `Field` values and call the constructors in the circuit, as in the
+[example](#examples) below. See the
+[safety hazard section of the BabyJubJub library](https://github.com/TaceoLabs/oprf-nr/blob/v3.0.0/babyjubjub/src/lib.nr#L5-L42)
+for details.
 
 Note that $R$ is **not** checked for prime-order subgroup membership, unlike $A$. This is
 sound because the verification equation is cofactored: any curve point decomposes uniquely
@@ -35,7 +45,7 @@ redundant.
 This crate depends on:
 
 - [`poseidon2`](../poseidon2) from this repository (path dependency), for the Poseidon2 permutation used to compute $h$.
-- [`babyjubjub`](https://github.com/TaceoLabs/oprf-nr/tree/main/babyjubjub) (git dependency), for BabyJubJub curve arithmetic.
+- [`babyjubjub`](https://github.com/TaceoLabs/oprf-nr/tree/v3.0.0/babyjubjub) v3.0.0 (git dependency), for BabyJubJub curve arithmetic.
 
 ## Installation
 
@@ -43,14 +53,14 @@ In your `Nargo.toml` file, add the following dependencies:
 
 ```toml
 [dependencies]
-eddsa_poseidon2 = { tag = "v0.7.0", git = "https://github.com/TaceoLabs/noir-poseidon", directory = "eddsa_poseidon2" }
+eddsa_poseidon2 = { tag = "v0.9.0", git = "https://github.com/TaceoLabs/noir-poseidon", directory = "eddsa_poseidon2" }
 ```
 
 ## Examples
 
 ```Rust
 use eddsa_poseidon2;
-use eddsa_poseidon2::babyjubjub::{BabyJubJubPoint, BabyJubJubPointInSubgroup, BabyJubJubScalarFieldElement};
+use eddsa_poseidon2::{BabyJubJubPoint, BabyJubJubPointInSubgroup, BabyJubJubScalarFieldElement};
 
 fn main(
     pub_key_x: Field,
