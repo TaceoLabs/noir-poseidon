@@ -1,6 +1,6 @@
 mod tests {
     use crate::verify_eddsa_poseidon2;
-    use babyjubjub::{BabyJubJubPointInSubgroup, BabyJubJubScalarFieldElement, BabyJubJubPoint};
+    use babyjubjub::{BabyJubJubPoint, BabyJubJubPointInSubgroup, BabyJubJubScalarFieldElement};
 
     #[test]
     fn test_case1() {

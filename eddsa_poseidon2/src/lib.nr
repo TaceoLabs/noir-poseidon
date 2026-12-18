@@ -34,7 +34,6 @@ pub fn verify_eddsa_poseidon2(
     signature_r: BabyJubJubPoint,
     message: Field,
 ) -> bool {
-
     // Step 1 - Check that pub_key is not the identity element
     assert(pub_key.is_not_identity(), "Public key cannot be identity");
 
